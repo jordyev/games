@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>musica</title>
+
+    <!-- Google Fonts: Press Start 2P (pixel), Poppins (UI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        :root {
+            --primary-color: #00c3ff;
+            --secondary-color: #ff4d4d;
+            --background-dark: #0d0d1a;
+            --background-light: #1a1a2e;
+            --text-color: #fff;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--background-dark);
+            color: var(--text-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        .game-wrapper {
+            width: 100%;
+            max-width: 800px;
+            height: 100%;
+            max-height: 900px;
+            position: relative;
+        }
+
+        .game-container {
+            width: 100%;
+            height: 100%;
+            background: var(--background-light);
+            border: 2px solid var(--primary-color);
+            box-shadow: 0 0 30px rgba(0, 195, 255, 0.5);
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            transition: border-color 0.5s ease;
+            overflow: hidden;
+        }
+        
+        .game-container::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(
+                from 0deg,
+                #ff00ff, #00ffff, #ffff00, #ff00ff
+            );
+            transform-origin: center center;
+            opacity: 0;
+            transition: opacity 1s ease;
+            z-index: 0;
+        }
+
+        .game-container.final-part-active::before {
+            animation: spin 4s linear infinite;
+            opacity: 0.2;
+        }
+
+        .info-bar, .game-area {
+            position: relative;
+            z-index: 1;
+        }
+
+        .info-bar {
+            padding: 15px 20px;
+            background: #121221;
+            border-bottom: 2px solid var(--primary-color);
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+        }
+        
+        .info-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 15px;
+        }
+
+        .info-header h1 {
+            font-family: 'Press Start 2P', cursive;
+            font-size: clamp(14px, 3vw, 20px);
+            color: var(--primary-color);
+            text-shadow: 0 0 10px var(--primary-color);
+            margin: 0;
+            white-space: nowrap; /* Evita que el título se divida en varias líneas */
+        }
+        
+        .score-pause-container {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        #score-display {
+            font-size: clamp(16px, 4vw, 22px);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        #pause-btn {
+            font-size: clamp(24px, 5vw, 30px);
+            color: var(--text-color);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        #pause-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        .progress-bar-container {
+            width: 100%;
+            height: 10px;
+            background-color: #2d3748;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background-color: var(--primary-color);
+            border-radius: 5px;
+            transition: width 0.2s linear;
+        }
+
+
+        .game-area {
+            flex-grow: 1;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .lyric-block {
+            position: absolute;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            font-size: clamp(1rem, 2.5vw, 1.2rem);
+            color: var(--text-color);
+            background: linear-gradient(45deg, var(--primary-color), #8f00ff);
+            padding: 12px 20px;
+            border-radius: 8px;
+            border: 1px solid var(--text-color);
+            animation: fall linear;
+            white-space: nowrap;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            transform: translateZ(0);
+        }
+        .lyric-block:hover {
+            transform: scale(1.05) translateZ(0);
+            box-shadow: 0 0 15px var(--text-color);
+        }
+        .lyric-block.clicked {
+            opacity: 0;
+            transform: scale(1.5) translateZ(0);
+            transition: all 0.3s ease;
+        }
+        
+        .lyric-block.final-part-style {
+            background: linear-gradient(45deg, #ff4d4d, #ffaf4d);
+        }
+        
+        .paused .lyric-block {
+            animation-play-state: paused;
+        }
+
+        @keyframes fall {
+            from { top: -60px; }
+            to { top: 100%; }
+        }
+        
+        @keyframes spin {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .modal {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(13, 13, 26, 0.97);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            z-index: 10;
+            border-radius: 15px;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .modal h2 {
+            font-family: 'Press Start 2P', cursive;
+            font-size: clamp(22px, 6vw, 36px);
+            color: var(--primary-color);
+            text-shadow: 0 0 10px var(--primary-color);
+            margin-bottom: 20px;
+        }
+        
+        #end-game-title.game-over {
+            color: #e84a5f;
+            text-shadow: 0 0 10px #e84a5f;
+        }
+
+        .modal p {
+            font-size: clamp(16px, 4vw, 22px);
+            margin-bottom: 30px;
+            padding: 0 10px;
+        }
+
+        .difficulty-btn, .modal-btn {
+            font-family: 'Press Start 2P', cursive;
+            padding: 15px 25px;
+            font-size: clamp(14px, 3.5vw, 18px);
+            color: #121221;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 90%;
+            max-width: 280px;
+            margin-bottom: 15px;
+        }
+        .difficulty-btn:hover, .modal-btn:hover {
+            transform: scale(1.05);
+        }
+
+        #steven-btn { background-color: #00c3ff; }
+        #jorge-btn { background-color: #ff4d4d; }
+        #restart-btn, #resume-pause-btn, #confirm-skip-btn { background-color: #00c3ff; }
+        #main-menu-end-btn, #main-menu-pause-btn, #cancel-debug-btn, #alert-ok-btn { background-color: #6b7280; }
+        
+        #end-game-details {
+            font-family: 'Press Start 2P', cursive;
+            color: #f6e05e;
+            margin-top: 20px;
+            font-size: clamp(10px, 2.5vw, 12px);
+            line-height: 1.5;
+        }
+
+        .hidden {
+            display: none;
+        }
+        
+        #debug-controls {
+            position: absolute;
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9; /* Ajustado para que no se superponga a los modales */
+        }
+        #skip-btn {
+            font-size: 10px;
+            background-color: #f6e05e;
+            color: #1a202c;
+            padding: 2px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            border: none;
+        }
+        
+        #password-input {
+            padding: 10px;
+            width: 80%;
+            max-width: 250px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            border: 2px solid var(--primary-color);
+            background: var(--background-light);
+            color: var(--text-color);
+            text-align: center;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-wrapper">
+        <div id="game-container" class="game-container hidden">
+            <audio id="song" src="music/axel.mp3" crossorigin="anonymous"></audio> 
+            
+            <div class="info-bar">
+                <div class="info-header">
+                    <h1>Con cariño para ti</h1>
+                    <div class="score-pause-container">
+                        <div id="score-display">Score: 0</div>
+                        <div id="pause-btn"><i class="fa-regular fa-circle-pause"></i></div>
+                    </div>
+                </div>
+                <div class="progress-bar-container">
+                    <div id="progress-bar"></div>
+                </div>
+            </div>
+            
+            <div id="debug-controls">
+                <button id="skip-btn">Saltar</button>
+            </div>
+
+            <div id="game-area" class="game-area"></div>
+        </div>
+
+        <div id="main-menu" class="modal">
+            <h2 id="modal-title">Sigueme el ritmo</h2>
+            <p>Selecciona la dificultad</p>
+            <div>
+                <button id="steven-btn" class="difficulty-btn">Lento</button>
+                <button id="jorge-btn" class="difficulty-btn">Rapido</button>
+            </div>
+            <p style="font-size: 14px; color: #a0aec0;">(Lento: Fácil / Rapido: Difícil)</p>
+              <img src="img/perdiste.gif" class="gif" >
+        </div>
+
+         <div id="end-game-modal" class="modal hidden">
+            <h2 id="end-game-title"></h2>
+            <p id="end-game-text"></p>
+            <p id="end-game-details" class="hidden"></p>
+             <img src="img/gato.gif" class="gato" > 
+            <div>
+                <button id="restart-btn" class="modal-btn">Reiniciar</button>
+                <button id="main-menu-end-btn" class="modal-btn">Menú</button>
+            </div>
+        </div>
+        <div id="pause-modal" class="modal hidden">
+            <h2 id="pause-title">Juego Pausado</h2>
+            <p>¿Qué deseas hacer?</p>
+            <div>
+                <button id="resume-pause-btn" class="modal-btn">Reanudar</button>
+                <button id="restart-pause-btn" class="modal-btn">Reiniciar</button>
+                <button id="main-menu-pause-btn" class="modal-btn">Menú</button>
+            </div>
+        </div>
+
+        <div id="debug-modal" class="modal hidden">
+            <h2 id="debug-title">Modo frenetico</h2>
+            <p>Ingresa la contraseña para saltar</p>
+            <input type="password" id="password-input" placeholder="Contraseña...">
+            <div>
+                <button id="confirm-skip-btn" class="modal-btn">Continuar</button>
+                <button id="cancel-debug-btn" class="modal-btn">Cancelar</button>
+            </div>
+        </div>
+
+        <div id="alert-modal" class="modal hidden">
+            <h2 id="alert-title">Aviso</h2>
+            <p id="alert-text"></p>
+            <button id="alert-ok-btn" class="modal-btn">OK</button>
+          <img src="img/perdiste.gif" class="gato" > 
+        </div>
+    </div>
+
+    <script>
+        
+        // Game Elements
+        const gameContainer = document.getElementById('game-container');
+        const gameArea = document.getElementById('game-area');
+        const scoreDisplay = document.getElementById('score-display');
+        const progressBar = document.getElementById('progress-bar');
+        const song = document.getElementById('song');
+        
+        // Modals
+        const mainMenu = document.getElementById('main-menu');
+        const endGameModal = document.getElementById('end-game-modal');
+        const pauseModal = document.getElementById('pause-modal');
+        const debugModal = document.getElementById('debug-modal');
+        const alertModal = document.getElementById('alert-modal');
+
+        // Buttons
+        const stevenBtn = document.getElementById('steven-btn');
+        const jorgeBtn = document.getElementById('jorge-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const mainMenuEndBtn = document.getElementById('main-menu-end-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+        const resumePauseBtn = document.getElementById('resume-pause-btn');
+        const restartPauseBtn = document.getElementById('restart-pause-btn');
+        const mainMenuPauseBtn = document.getElementById('main-menu-pause-btn');
+        const skipBtn = document.getElementById('skip-btn');
+        const confirmSkipBtn = document.getElementById('confirm-skip-btn');
+        const cancelDebugBtn = document.getElementById('cancel-debug-btn');
+        const alertOkBtn = document.getElementById('alert-ok-btn');
+
+        // Modal Content
+        const endGameTitle = document.getElementById('end-game-title');
+        const endGameText = document.getElementById('end-game-text');
+        const endGameDetails = document.getElementById('end-game-details');
+        const passwordInput = document.getElementById('password-input');
+        const alertText = document.getElementById('alert-text');
+
+        // Lyrics Data
+        const timedLyrics = [
+            { time: 3, line: "ESTOY ENAMORADO DE TU VOZ Y TU TERNURA", speed: 9 },
+            { time: 8, line: "TÚ ERES MI COLOR MI POESÍA Y MI MÚSICA", speed: 9 },
+            { time: 12, line: "ESTOY ENAMORADO DE TU MIRADA TAN PROFUNDA", speed: 8 },
+            { time: 19, line: "QUE SE METE EN MI ALMA LA ELEVA Y ME INUNDA", speed: 8 },
+            { time: 26, line: "ESTOY ENAMORADO DE TU VIENTRE Y DE TU OMBLIGO", speed: 8 },
+            { time: 30, line: "DE TUS MANOS TU LENGUA Y HASTA TUS OÍDOS", speed: 8 },
+            { time: 38, line: "ESTOY ENAMORADO DE TU PIEL TAN TRANSPARENTE", speed: 7 },
+            { time: 44, line: "Y DE TU BOCA DIRECTA QUE ME HABLA DE FRENTE", speed: 7 },
+            { time: 53, line: "Y NUNCA DEJARÁS", speed: 6 },
+            { time: 56, line: "DE MI BOCA ESCUCHAR DECIR QUE", speed: 6 },
+            { time: 64, line: "YO QUIERO SER TU AMOR POR SIEMPRE", speed: 6 },
+            { time: 75, line: "YO QUIERO SER TU AMOR POR SIEMPRE", speed: 6 },
+            { time: 90, line: "YO QUIERO SER TU AMOR", speed: 8 },
+            { time: 98, line: "POR SIEMPRE POR SIEMPRE POR SIEMPRE", speed: 8 },
+            { time: 103, line: "SÉ MI AMOR POR FAVOR POR SIEMPRE", speed: 8 },
+            { time: 116, line: "ESTOY ENAMORADO DE TUS BESOS MARIPOSA", speed: 7 },
+            { time: 123, line: "DE TUS LOGROS TUS SUEÑOS DE TODO LO QUE TOCAS", speed: 7 },
+            { time: 129, line: "ESTOY ENAMORADO DE LAS COSAS QUE NO VEO", speed: 7 },
+            { time: 137, line: "TUS SECRETOS TU HISTORIA LO QUE GUARDAS DENTRO", speed: 7 },
+            { time: 143, line: "Y NUNCA DEJARÁS", speed: 9 },
+            { time: 149, line: "DE MI BOCA ESCUCHAR DECIR QUE", speed: 9 },
+            { time: 160, line: "YO QUIERO SER TU AMOR POR SIEMPRE", speed: 8 },
+            { time: 174, line: "YO QUIERO SER TU AMOR POR SIEMPRE", speed: 8 },
+            { time: 186, line: "YO QUIERO SER TU AMOR", speed: 9 },
+            { time: 190, line: "POR SIEMPRE POR SIEMPRE POR SIEMPRE", speed: 9 },
+            { time: 198, line: "SÉ MI AMOR", speed: 7 },
+            { time: 202, line: "POR FAVOR", speed: 7 },
+            { time: 206, line: "POR SIEMPRE", speed: 8 },
+            { time: 209, line: "YO QUIERO SER", speed: 8 },
+            { time: 212, line: "TU AMOR", speed: 8 },
+            { time: 215, line: "SÉ MI AMOR", speed: 7 },
+            { time: 216, line: "POR SIEMPRE", speed: 4, isFinalPart: true },
+            { time: 218, line: "POR SIEMPRE", speed: 4, isFinalPart: true },
+            { time: 219, line: "POR SIEMPRE", speed: 4, isFinalPart: true },
+            { time: 222, line: "SÉ MI AMOR", speed: 4, isFinalPart: true },
+            { time: 224, line: "POR FAVOR", speed: 6, isFinalPart: true },
+            { time: 226, line: "POR SIEMPRE", speed: 6, isFinalPart: true },
+            { time: 235, line: "TU AMOR POR SIEMPRE", speed: 5, isFinalPart: true }
+        ];
+
+        // Game State
+        let score = 0;
+        let currentLyricIndex = 0;
+        let isGameOver = false;
+        let finalPartStarted = false;
+        let difficulty = 'steven';
+        let isPaused = false;
+
+        // --- Custom Alert Function ---
+        function showCustomAlert(message) {
+            alertText.textContent = message;
+            alertModal.classList.remove('hidden');
+        }
+
+        // --- Lyric Block Functions ---
+        function createLyricBlock(lyric) {
+            const maxLineLength = 35;
+            
+            // For the final part or very long lines, split into individual words
+            if (lyric.isFinalPart || lyric.line.length > maxLineLength) {
+                const words = lyric.line.split(' ');
+                words.forEach((word, index) => {
+                    setTimeout(() => {
+                        if (isGameOver || isPaused) return;
+                        const block = document.createElement('div');
+                        block.classList.add('lyric-block');
+                        if (lyric.isFinalPart) block.classList.add('final-part-style');
+                        block.innerText = word;
+                        setupBlock(block, lyric.speed);
+                    }, index * 400); // Stagger the appearance of each word
+                });
+            } else {
+                const block = document.createElement('div');
+                block.classList.add('lyric-block');
+                block.innerText = lyric.line;
+                setupBlock(block, lyric.speed);
+            }
+        }
+        
+        function setupBlock(block, speed) {
+            let finalSpeed = speed;
+            // Adjust speed based on difficulty
+            if (difficulty === 'jorge') {
+                finalSpeed *= 0.7; // Faster
+            } else {
+                finalSpeed *= 1.3; // Slower
+            }
+
+            // Temporarily append to body to measure width, then remove
+            const gameAreaWidth = gameArea.offsetWidth;
+            document.body.appendChild(block);
+            const blockWidth = block.offsetWidth;
+            block.remove();
+
+            // Set random horizontal position and animation duration
+            block.style.left = `${Math.random() * (gameAreaWidth - blockWidth)}px`;
+            block.style.animationDuration = `${finalSpeed}s`;
+
+            // Handle click event
+            block.addEventListener('click', () => {
+                if (isGameOver) return;
+                block.classList.add('clicked');
+                score += (difficulty === 'jorge' ? 15 : 10);
+                updateScore();
+                setTimeout(() => block.remove(), 300);
+            });
+
+            // Handle block reaching the bottom
+            block.addEventListener('animationend', () => {
+                if (block.parentNode) {
+                    endGame(false); // Game over if a block is missed
+                }
+            });
+
+            gameArea.appendChild(block);
+        }
+
+        // --- UI Update Functions ---
+        function updateScore() {
+            scoreDisplay.innerText = `Score: ${score}`;
+        }
+        
+        function updateProgressBar() {
+            if (song.duration) {
+                const progress = (song.currentTime / song.duration) * 100;
+                progressBar.style.width = `${progress}%`;
+            }
+        }
+
+        // --- Game State Functions ---
+        function initGame(selectedDifficulty) {
+            difficulty = selectedDifficulty;
+            mainMenu.classList.add('hidden');
+            gameContainer.classList.remove('hidden');
+            startGame();
+        }
+
+        function startGame() {
+            // Reset all game state variables and UI
+            gameContainer.classList.remove('final-part-active', 'paused');
+            endGameModal.classList.add('hidden');
+            pauseModal.classList.add('hidden');
+            gameArea.innerHTML = '';
+            score = 0;
+            currentLyricIndex = 0;
+            isGameOver = false;
+            isPaused = false;
+            finalPartStarted = false;
+            updateScore();
+            pauseBtn.innerHTML = '<i class="fa-regular fa-circle-pause"></i>';
+            
+            // Reset and play the song
+            song.currentTime = 0;
+            song.play().catch(e => {
+                // Handle browsers that block autoplay
+                goToMainMenu();
+                showCustomAlert("Haz clic para permitir la música y jugar.");
+            });
+        }
+
+        function endGame(completed) {
+            if (isGameOver) return;
+            isGameOver = true;
+            isPaused = true;
+            song.pause();
+            gameContainer.classList.remove('final-part-active');
+
+            if (completed) {
+                // Player won
+                endGameTitle.innerText = 'TE AMO MI AMOR';
+                endGameTitle.classList.remove('game-over');
+                endGameText.innerText = `Puntuación final: ${score}`;
+                endGameDetails.innerHTML = `Dificultad:"Lento" <br>Contraseña de debug: ${difficulty === '' ? 'Lento' : '1234'}`;
+                endGameDetails.classList.remove('hidden');
+            } else {
+                // Player lost
+                endGameTitle.innerText = 'GAME OVER';
+                endGameTitle.classList.add('game-over');
+                endGameText.innerText = `Tu puntuación final es: ${score}` ;
+                endGameDetails.classList.add('hidden');
+            }
+
+            endGameModal.classList.remove('hidden');
+        }
+        
+        function goToMainMenu() {
+            // Hide all game screens and show the main menu
+            endGameModal.classList.add('hidden');
+            pauseModal.classList.add('hidden');
+            gameContainer.classList.add('hidden');
+            mainMenu.classList.remove('hidden');
+        }
+
+        function togglePause() {
+            if (isGameOver) return;
+            isPaused = !isPaused;
+            if (isPaused) {
+                song.pause();
+                gameContainer.classList.add('paused');
+                pauseModal.classList.remove('hidden');
+                pauseBtn.innerHTML = '<i class="fa-regular fa-circle-play"></i>';
+            } else {
+                song.play();
+                gameContainer.classList.remove('paused');
+                pauseModal.classList.add('hidden');
+                pauseBtn.innerHTML = '<i class="fa-regular fa-circle-pause"></i>';
+            }
+        }
+
+        // --- Event Listeners ---
+        song.addEventListener('timeupdate', () => {
+            if (isGameOver || isPaused) return;
+            
+            updateProgressBar();
+
+            if (currentLyricIndex >= timedLyrics.length) return;
+
+            const currentLyric = timedLyrics[currentLyricIndex];
+            
+            // Activate special final part styling
+            if (currentLyric.isFinalPart && !finalPartStarted) {
+                gameContainer.classList.add('final-part-active');
+                finalPartStarted = true;
+            }
+
+            // Create lyric block when its time comes
+            if (song.currentTime >= currentLyric.time) {
+                createLyricBlock(currentLyric);
+                currentLyricIndex++;
+            }
+        });
+
+        song.addEventListener('ended', () => {
+            endGame(true); // Game completed successfully
+        });
+        
+        // Menu Buttons
+        stevenBtn.addEventListener('click', () => initGame('steven'));
+        jorgeBtn.addEventListener('click', () => initGame('jorge'));
+        restartBtn.addEventListener('click', startGame);
+        mainMenuEndBtn.addEventListener('click', goToMainMenu);
+        
+        // Pause Controls
+        pauseBtn.addEventListener('click', togglePause);
+        resumePauseBtn.addEventListener('click', togglePause);
+        restartPauseBtn.addEventListener('click', startGame);
+        mainMenuPauseBtn.addEventListener('click', goToMainMenu);
+
+        // Alert Modal
+        alertOkBtn.addEventListener('click', () => {
+            alertModal.classList.add('hidden');
+        });
+
+        // --- Debug/Skip Logic ---
+        skipBtn.addEventListener('click', () => {
+             if (song.paused && !isPaused) {
+                 showCustomAlert("Debes iniciar el juego primero.");
+                 return;
+             }
+            if (!isPaused) togglePause(); // Pause the game to show the modal
+            debugModal.classList.remove('hidden');
+            passwordInput.focus();
+        });
+
+        confirmSkipBtn.addEventListener('click', () => {
+            const correctPassword = difficulty === 'Rapido' ? 'Rapido' : '1234';
+            if (passwordInput.value === correctPassword) {
+                debugModal.classList.add('hidden');
+                passwordInput.value = '';
+                
+                const skipTime = 150;
+                song.currentTime = skipTime;
+                gameArea.innerHTML = ''; // Clear existing blocks
+                
+                // Find the correct lyric index for the new time
+                currentLyricIndex = timedLyrics.findIndex(lyric => lyric.time >= skipTime);
+                if (currentLyricIndex === -1) {
+                    currentLyricIndex = timedLyrics.length;
+                }
+                togglePause(); // Resume game
+            } else {
+                showCustomAlert("Contraseña incorrecta");
+                passwordInput.value = '';
+            }
+        });
+        
+        cancelDebugBtn.addEventListener('click', () => {
+            debugModal.classList.add('hidden');
+            passwordInput.value = '';
+            togglePause(); // Resume game
+        });
+
+    </script>
+</body>
+</html>
